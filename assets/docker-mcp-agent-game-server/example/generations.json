@@ -1,0 +1,42 @@
+[
+  {
+    "generation": "G1",
+    "build": "image",
+    "product": 0,
+    "cpp": 0,
+    "apply_s": 0,
+    "run": "R1",
+    "start_s": 31,
+    "binary": "image"
+  },
+  {
+    "generation": "G2",
+    "build": "compiled",
+    "product": 2,
+    "cpp": 23,
+    "apply_s": 2000,
+    "run": null,
+    "start_s": null,
+    "binary": "B1"
+  },
+  {
+    "generation": "G3",
+    "build": "compiled",
+    "product": 2,
+    "cpp": 23,
+    "apply_s": 928,
+    "run": "R2",
+    "start_s": 30,
+    "binary": "B2"
+  },
+  {
+    "generation": "G4",
+    "build": "reused",
+    "product": 2,
+    "cpp": 23,
+    "apply_s": 3,
+    "run": "R3",
+    "start_s": 43,
+    "binary": "B2"
+  }
+]

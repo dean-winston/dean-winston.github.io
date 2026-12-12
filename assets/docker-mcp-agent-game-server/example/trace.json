@@ -1,0 +1,52 @@
+[
+  {
+    "time": "2026-11-25T01:43:22.702030438Z",
+    "event": "container_started"
+  },
+  {
+    "time": "2026-11-25T01:43:23.491+00:00",
+    "event": "apply_finished",
+    "build": "image",
+    "generation": "G1"
+  },
+  {
+    "time": "2026-11-25T01:43:27.126123Z",
+    "event": "server_started",
+    "generation": "G1",
+    "run": "R1"
+  },
+  {
+    "time": "2026-11-25T01:44:30+00:00",
+    "event": "server_ready",
+    "generation": "G1",
+    "run": "R1"
+  },
+  {
+    "time": "2026-11-25T01:45:47.497+00:00",
+    "event": "server_stopped",
+    "generation": "G1",
+    "run": "R1"
+  },
+  {
+    "time": "2026-11-25T01:45:48.853446Z",
+    "event": "server_started",
+    "generation": "G1",
+    "run": "R2"
+  },
+  {
+    "time": "2026-11-25T01:46:21+00:00",
+    "event": "server_ready",
+    "generation": "G1",
+    "run": "R2"
+  },
+  {
+    "time": "2026-11-25T01:46:35.066+00:00",
+    "event": "server_stopped",
+    "generation": "G1",
+    "run": "R2"
+  },
+  {
+    "time": "2026-11-25T01:46:36.239+00:00",
+    "event": "released"
+  }
+]

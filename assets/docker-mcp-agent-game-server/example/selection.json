@@ -1,0 +1,15 @@
+{
+  "action": "smoke_test",
+  "state": "done",
+  "result": {
+    "success": false,
+    "stages": [
+      "login_tcp",
+      "account_login",
+      "game_login",
+      "character_selection"
+    ],
+    "duration_ms": 3678,
+    "error": "Exception"
+  }
+}
