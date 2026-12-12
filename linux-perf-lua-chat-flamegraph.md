@@ -10,6 +10,12 @@ topic: game-server-performance
 topic_order: 1
 ---
 
+<style>
+.article-header h1 { font-size: clamp(1.8rem, 4vw, 2rem); text-wrap: balance; letter-spacing: -.02em; }
+.article-body table { margin-bottom: 1.3em; font-variant-numeric: tabular-nums; }
+.article-body :is(th, td) { white-space: nowrap; }
+</style>
+
 *在 Linux 服务端沙箱里，用 perf 和 Lua 火焰图追踪一次聊天请求*
 
 在世界、坊间和衡道书各发 5 条消息，服务端最显眼的开销却出现在 Lua 垃圾回收（GC）上。发言期间，**47.11%** 的原生 CPU 样本经过 `lua_gc`。如果据此去改聊天代码，很可能找错了地方。
