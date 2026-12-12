@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Center Lua 火焰图 · 单角色聊天实验</title>
+  <style>:root{color-scheme:light;--navy:#12213b;--line:#dce5f0;--muted:#586d87;--blue:#2257bf}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fb;color:var(--navy);font:14px/1.5 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:1500px;margin:auto;padding:0 36px}
+header{background:#101c33;color:#fff}
+.bar,.brand,.headline,.actions,.tools,.metrics,.hint,.inspect,.search{display:flex;align-items:center;gap:10px}
+.bar,.headline,.hint,.inspect{justify-content:space-between}
+.actions{flex-wrap:wrap}
+.bar{min-height:66px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}
+.brand{font-size:18px;font-weight:650;letter-spacing:-.02em}
+.brand span{color:#60718b;font-weight:400;margin:0 4px}
+.brand small{color:#d2deef;font-size:14px;font-weight:500}
+button,select,input{font:inherit;color:inherit}
+button,select,.search{border:1px solid #d4deeb;background:#fff;border-radius:7px;padding:7px 12px;min-height:35px;font-size:13px}
+button,select{cursor:pointer;font-weight:550}
+button:hover:not(:disabled),select:hover{border-color:#86a4da;color:var(--blue);background:#f3f7ff}
+button:disabled{opacity:.43;cursor:default}
+button:focus-visible,select:focus-visible,.search:focus-within{outline:2px solid #729df1;outline-offset:2px}
+header button{background:#1b2d4b;border-color:#455b7b;color:#f3f6ff}
+header #export{background:#f8fbff;color:#173052;border-color:#f8fbff}
+header #export:hover{background:#e4efff}
+.headline{margin:26px 0 22px;flex-wrap:wrap;gap:18px}
+h1,h2,p{margin:0}
+h1{font-size:27px;line-height:1.4;letter-spacing:-.03em}
+h1 span{background:#e2ebff;color:#1e51b5;vertical-align:middle;display:inline-block;border-radius:6px;padding:2px 9px;margin-left:6px;font:600 15px/1.45 Consolas,monospace;letter-spacing:0}
+#meta,.muted,.hint,footer{color:var(--muted);font-size:13px}
+#meta{margin-top:6px}
+.metrics{gap:0}
+.metrics div{display:grid;padding:0 26px;border-left:1px solid #d4dfee}
+.metrics div:last-child{padding-right:5px}
+.metrics small{font-size:12px;color:var(--muted)}
+.metrics strong{font-size:23px;line-height:1.35}
+#warning{background:#fff7e5;color:#855009;border:1px solid #f0dbac;border-left:4px solid #eca82c;border-radius:8px;padding:11px 15px;margin-bottom:16px;line-height:1.7;font-size:13px}
+section{background:white;border-radius:12px;border:1px solid var(--line);box-shadow:0 2px 7px #17294706;overflow:hidden;margin-bottom:18px}
+.tools{padding:16px 20px;border-bottom:1px solid #e8edf4;flex-wrap:wrap}
+h2{font-size:17px;margin-right:auto}
+.search{gap:7px;color:#637691;display:flex;align-items:center}
+.search input{min-width:0;width:180px;border:0;outline:0;color:var(--navy);background:none;padding:0}
+.hint{flex-wrap:wrap;padding:14px 20px 12px;font-size:12px}
+#match{font-weight:600;color:#355273}
+#chart{margin:0 18px;min-width:0;overflow:auto;max-height:65vh;scrollbar-color:#c1cede transparent}
+#graph{display:block;width:100%;font-family:Consolas,"Microsoft YaHei",monospace}
+#graph g{cursor:pointer;outline:none}
+#graph g:hover rect,#graph g:focus-visible rect{stroke:#182747;stroke-width:1.7px}
+#graph text{pointer-events:none}
+.inspect{margin-top:14px;padding:12px 20px;background:#f7f9fd;border-top:1px solid #eef2f7;align-items:baseline;flex-wrap:wrap;font-size:13px}
+#frame{font-family:Consolas,"Microsoft YaHei",monospace;overflow-wrap:anywhere;flex:1;min-width:150px}
+#details{color:#465d7a}
+table{width:100%;border-collapse:collapse;text-align:right;table-layout:fixed;font-size:13px}
+th,td{padding:10px 20px;border-bottom:1px solid #edf1f7}
+th{font-weight:500;background:#f9fbfe;color:var(--muted);font-size:12px}
+th:first-child,td:first-child{width:46%;text-align:left}
+tr:last-child td{border:0}
+td:first-child button{font:14px/1.45 Consolas,"Microsoft YaHei",monospace;color:#2155ad;background:transparent;border:none;white-space:nowrap;max-width:100%;text-overflow:ellipsis;padding:0;overflow:hidden;display:block;min-height:0}
+td:first-child button:hover{text-decoration:underline}
+tr:hover td{background:#f8faff}
+td svg{width:48%;margin-right:10px;vertical-align:middle}
+#more{display:block;margin:12px auto}
+[hidden]{display:none!important}
+footer{text-align:center;padding-bottom:26px}
+@media(max-width:780px){.wrap{padding-left:14px;padding-right:14px}.metrics div{padding:0 18px}.metrics div:first-child{border:0;padding-left:0}.tools{padding:12px}.hint,.inspect{padding:10px 12px}.tools h2{width:100%}.search{flex:1;min-width:140px}.search input{width:100%}#chart{margin:0 10px}th,td{padding:9px 6px;font-size:12px}th:first-child,td:first-child{width:40%}td svg{display:none}.brand{font-size:16px}.headline{margin:18px 0}.rank .muted{font-size:12px}.inspect{display:block}#details{display:block;margin-top:3px}}
+
+#report-nav{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 18px}
+#report-nav a{color:#264e98;border:1px solid #d9e1f0;background:white;border-radius:7px;padding:7px 13px;text-decoration:none;font-weight:550;font-size:13px}
+#report-nav a:hover{background:#eaf2ff}
+#report-title{font-weight:650}
+.report-text{color:var(--muted);font-size:13px;margin:14px 20px;line-height:1.75}
+.table-scroll{overflow:auto}
+.lua-rank{min-width:780px}
+.lua-rank td:first-child,.lua-rank th:first-child{width:36%}
+.lua-rank td,.lua-rank th{padding:10px 12px}
+#compare-section table{min-width:540px}
+.symbol{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:13px Consolas,monospace}
+.rise{color:#b35022}.fall{color:#05755a}
+.more{display:block;margin:12px auto}
+.stat-grid,.compare-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:16px 20px}
+.stat-grid div,.compare-metrics div{display:grid;gap:4px;background:#f4f8fe;padding:13px;border-radius:8px}
+.stat-grid strong,.compare-metrics strong{font-weight:650;font-size:18px}
+.stat-grid small,.compare-metrics small{color:var(--muted);font-size:12px}
+.timeline{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 20px}
+.timeline>div{padding:12px 8px;border:1px solid #e4eaf4;border-radius:8px}
+.timeline h3{margin:0 0 6px 10px;font-size:14px;font-weight:600}
+.timeline svg{display:block;width:100%;height:auto;overflow:visible}
+.timeline text{fill:#58718c;font:11px "Segoe UI",sans-serif}
+#gc-readout{padding:10px 12px;background:#f3f7fe;color:#2c476a;border-radius:8px}
+@media(max-width:860px){.timeline{grid-template-columns:1fr}.stat-grid,.compare-metrics,.timeline{margin:12px}.report-text{margin:12px}.metrics strong{font-size:17px}}
+</style>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <div class="brand">
+      <svg viewBox="0 0 26 26" width="26" height="26" aria-hidden="true">
+        <path fill="#ffa14c" d="M2 19h22v4H2zM2 13h11v4H2zM15 13h9v4h-9z"/>
+        <path fill="#ff7858" d="M4 7h9v4H4zM15 7h5v4h-5zM7 1h6v4H7z"/>
+      </svg>
+      <a href="/linux-perf-lua-chat-flamegraph.html" style="color:inherit;text-decoration:none">← 返回文章</a> <span> / </span><small>性能分析</small>
+    </div>
+    <div class="actions"><button id="offline" hidden>下载离线报告</button><button id="folded">导出折叠栈</button><button id="export">保存 SVG</button></div>
+  </div></header>
+  <main class="wrap">
+    <p style="font-size:13px;color:#506784;margin:0 0 16px">单角色聊天实验 · 发言组与空闲组各 30 秒。与分析无关的函数已用编号代替，样本数和计时保持原值。</p>
+    <div class="headline">
+      <div><h1><b id="report-title">CPU 火焰图</b> <span id="instance"></span></h1><p id="meta"></p></div>
+      <div class="metrics">
+        <div><small id="metric-label">有效样本</small><strong id="samples"></strong></div>
+        <div><small>采样时长</small><strong id="duration"></strong></div>
+        <div><small id="third-label">丢失样本</small><strong id="lost"></strong></div>
+      </div>
+    </div>
+    <p id="warning" hidden></p>
+    <nav id="report-nav" hidden>
+      <a href="#stack-section">调用栈</a><a href="#rank-section">函数排行</a>
+      <a id="jump-gc" href="#gc-section">内存与 GC</a><a id="jump-compare" href="#compare-section">历史对比</a>
+    </nav>
+    <section id="compare-section" hidden>
+      <div class="tools"><h2>历史对比</h2><select id="compare-mode" aria-label="对比指标"></select></div>
+      <p class="report-text" id="compare-note"></p>
+      <div id="compare-metrics" class="compare-metrics"></div>
+      <div class="table-scroll"><table><thead><tr><th>函数 · 按自身占比变化排序</th><th>基准</th><th>当前</th><th>变化（百分点）</th></tr></thead><tbody id="compare-rows"></tbody></table></div>
+      <button class="more" id="compare-more" hidden>显示更多</button>
+    </section>
+    <section id="stack-section">
+      <div class="tools">
+        <h2>调用栈</h2>
+        <select id="weight" aria-label="火焰图宽度" hidden><option value="time">函数 CPU 耗时</option><option value="bytes">分配字节</option><option value="calls">调用次数</option></select>
+        <select id="thread" aria-label="筛选线程"></select>
+        <label class="search"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 12l5 5" stroke="currentColor" stroke-width="1.7"/></svg>
+          <input type="search" id="search" placeholder="搜索函数名" aria-label="搜索函数名"></label>
+        <button id="back" disabled>上一级</button><button id="reset">重置</button>
+      </div>
+      <div class="hint"><span id="match"></span><span id="width-hint">从下往上读 · 宽度表示样本占比 · 点击色块放大</span></div>
+      <p class="report-text" id="no-stacks" hidden></p>
+      <div id="chart"><svg id="graph" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="CPU 采样火焰图"></svg></div>
+      <div class="inspect"><b id="frame"></b><span id="details"></span></div>
+    </section>
+    <section class="rank" id="rank-section">
+      <div class="tools"><h2 id="rank-title">热点函数</h2><span class="muted" id="rank-help">按函数自身采样数排序，点击函数名在图中定位</span></div>
+      <div class="table-scroll"><table id="rank-table">
+        <thead><tr id="rank-header"><th>函数名</th><th>自身样本</th><th>自身占比</th><th title="包含子调用，每个样本对同一函数只计算一次">含子调用占比</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+      <button id="more" hidden>显示更多</button>
+    </section>
+    <section id="gc-section" hidden>
+      <div class="tools"><h2>Lua 内存与 GC</h2><span class="muted">每 250 ms 一段 · 指向图表查看数值</span></div>
+      <div id="lua-stats" class="stat-grid"></div>
+      <div class="timeline"><div><h3>Lua 堆大小</h3><div id="heap-chart"></div></div>
+        <div><h3>显式 GC 耗时</h3><div id="gc-chart"></div></div></div>
+      <p class="report-text" id="gc-readout" aria-live="polite"></p>
+      <p class="report-text" id="gc-note"></p>
+    </section>
+    <footer id="report-footer">数据源为 Linux perf 用户态 CPU 时钟采样。横轴按调用路径聚合，不代表时间顺序。</footer>
+  </main>
+  <script type="application/json" id="profile">{"instance":"聊天实验","mode":"Lua","target":"center","stamp":"center-chat","created":"2026-12-12T10:02:16.698521+00:00","experiment":"单角色三频道聊天","windows":[{"seconds":6},{"seconds":6},{"seconds":6},{"seconds":6},{"seconds":6}],"seconds":30,"samples":177917,"lost":null,"lua":{"allocated":5094,"events":312,"unassigned":2880,"hook_ns":189248,"gc_ns":36662026,"elapsed_ns":30000000000,"clipped":0,"bin_ms":250,"peak":15317356,"hook_changed":false,"series":[[15314814,32,0,25637,5984,6,0],[15314814,0,0,17465,5360,4,0],[15314814,0,0,33829,10875,5,0],[15314814,0,0,20832,7027,5,0],[15314814,0,0,43534,15967,5,0],[15315486,672,0,26850,9570,5,0],[15315486,0,0,20303,5273,5,0],[15315486,0,0,25419,5897,5,0],[15315486,0,0,23691,5434,5,0],[15315486,0,0,25108,5456,5,0],[15315486,0,0,27888,9676,5,0],[15315486,0,0,25299,6077,5,0],[15315486,0,0,34089,16344,5,0],[15317356,1870,0,40272,15294,5,0],[15317356,0,0,22775,5463,5,0],[15317356,0,0,17427,4183,5,0],[15317356,0,0,20928,4868,5,0],[15317356,0,0,30027,11165,5,0],[15317356,0,0,28307,15788,5,0],[15317356,0,0,11213,2420,5,0],[15308286,0,9070,8341684,8333220,4,1],[15308286,0,0,75409,47425,5,0],[15308286,0,0,32353,10928,5,0],[15308286,0,0,24623,7176,5,0],[15309831,32,0,28401,5760,6,0],[15309831,0,0,25355,7903,5,0],[15309831,0,0,17105,4985,4,0],[15309831,0,0,27200,6860,5,0],[15309831,0,0,19155,5968,5,0],[15310375,544,0,11210,2518,5,0],[15310375,0,0,11394,2866,5,0],[15308342,216,2249,8259412,8250241,4,1],[15308342,0,0,186173,129580,5,0],[15308342,0,0,30660,13138,5,0],[15308342,0,0,33066,16352,5,0],[15308342,0,0,13560,3258,5,0],[15308342,0,0,24901,8231,5,0],[15308342,0,0,19824,4812,5,0],[15308342,0,0,28592,8662,5,0],[15308342,0,0,33360,13635,5,0],[15308342,0,0,24590,10493,5,0],[15308342,0,0,25597,6006,5,0],[15308342,0,0,34770,9994,5,0],[15308342,0,0,22191,5263,5,0],[15308342,0,0,24225,7531,5,0],[15308342,0,0,22831,5623,5,0],[15308342,0,0,20021,4817,5,0],[15308342,0,0,21804,5372,5,0],[15309887,32,0,20275,5155,5,0],[15309887,0,0,34653,9375,6,0],[15309887,0,0,13799,4722,4,0],[15309887,0,0,24308,5580,6,0],[15309887,0,0,31866,17306,4,0],[15310431,544,0,25808,8788,5,0],[15310431,0,0,21755,5111,5,0],[15310431,0,0,23490,6093,5,0],[15310431,0,0,20414,4718,5,0],[15310431,0,0,38684,11303,5,0],[15310431,0,0,22979,5745,5,0],[15310431,0,0,20456,5183,5,0],[15310431,0,0,36689,14667,5,0],[15310431,0,0,23675,5731,5,0],[15310431,0,0,20031,4848,5,0],[15310431,0,0,21762,4710,5,0],[15310431,0,0,31395,13285,5,0],[15310431,0,0,23501,6189,5,0],[15310431,0,0,20718,5430,5,0],[15310431,0,0,32021,11986,5,0],[15310431,0,0,21508,4945,5,0],[15310431,0,0,32450,13391,5,0],[15310431,0,0,27402,11506,5,0],[15310431,0,0,19386,4750,5,0],[15309887,32,0,27020,5840,6,0],[15309887,0,0,27000,10721,4,0],[15309887,0,0,25352,6728,5,0],[15309887,0,0,22111,5912,5,0],[15309887,0,0,23226,6168,5,0],[15310431,544,0,18816,5132,5,0],[15310431,0,0,47679,29617,5,0],[15310431,0,0,22716,6042,5,0],[15310431,0,0,20740,4625,5,0],[15310431,0,0,28631,11260,5,0],[15310431,0,0,21558,6149,5,0],[15310431,0,0,37121,19011,5,0],[15310431,0,0,27751,9962,5,0],[15310431,0,0,32395,16020,5,0],[15310431,0,0,24049,5919,5,0],[15310431,0,0,20826,5639,5,0],[15310431,0,0,21004,6390,5,0],[15310431,0,0,25370,6162,5,0],[15310431,0,0,16721,5556,5,0],[15310431,0,0,12861,3325,5,0],[15310431,0,0,15463,4176,5,0],[15308342,0,2089,8673384,8624756,4,1],[15308342,0,0,28487,12012,5,0],[15308342,0,0,24914,5711,5,0],[15309887,32,0,36766,20007,5,0],[15309887,0,0,38015,12002,5,0],[15309887,0,0,20102,4776,5,0],[15309887,0,0,19549,5153,5,0],[15310431,544,0,22410,5897,5,0],[15310431,0,0,16865,5814,5,0],[15310431,0,0,10978,3049,5,0],[15310431,0,0,11285,2860,5,0],[15308342,0,2089,8263252,8216603,4,1],[15308342,0,0,39277,13766,5,0],[15308342,0,0,34081,14375,5,0],[15308342,0,0,18890,5454,5,0],[15308342,0,0,18808,4647,5,0],[15308342,0,0,24438,6559,5,0],[15308342,0,0,27566,9509,5,0],[15308342,0,0,29661,7750,5,0],[15308342,0,0,20116,5328,5,0],[15308342,0,0,32478,17812,5,0],[15308342,0,0,33745,9234,5,0],[15308342,0,0,40806,21963,5,0],[15308342,0,0,22791,5418,5,0],[15308342,0,0,21889,5054,5,0],[15308342,0,0,21615,5090,5,0],[15308342,0,0,22064,5350,5,0]],"frames":[[[0],5,20075,128,108],[[0,1],1,1110,0,119],[[2],1,4232,0,188],[[3],1,96388,29,64],[[4],1,2340,0,18],[[4,5],1,8410,136,76],[[4,5,6],1,20786,896,119],[[4,5,6,7],1,2496,80,725],[[4,5,6,7,8],1,512,0,714],[[4,5,9],1,6552,729,129],[[4,5,9,7],1,850,0,725],[[4,5,9,7,8],1,205,0,714],[[4,10],1,1295,0,365],[[4,10,11],1,1497,0,165],[[12],1,5418,0,998],[[12,13],1,2486,80,986],[[12,13,14],1,3265,136,2095]]},"stacks":[[0,20075,[0]],[0,1110,[0,1]],[0,4232,[2]],[0,96388,[3]],[0,2340,[4]],[0,8410,[4,5]],[0,20786,[4,5,6]],[0,2496,[4,5,6,7]],[0,512,[4,5,6,7,8]],[0,6552,[4,5,9]],[0,850,[4,5,9,7]],[0,205,[4,5,9,7,8]],[0,1295,[4,10]],[0,1497,[4,10,11]],[0,5418,[12]],[0,2486,[12,13]],[0,3265,[12,13,14]]],"symbols":["Chat:GetAnonymityNameId chat_gc.lua:106","_RandomAnonymityNameId chat_gc.lua:118","其他函数 · 006","其他函数 · 009","其他函数 · 005","其他函数 · 017","其他函数 · 016","其他函数 · 014","其他函数 · 012","其他函数 · 015","其他函数 · 021","其他函数 · 018","其他函数 · 001","其他函数 · 013","其他函数 · 019"],"baseline":{"instance":"聊天实验","mode":"Lua","target":"center","stamp":"center-idle","created":"2026-12-12T10:01:53.615682+00:00","experiment":"单角色在线空闲对照","windows":[{"seconds":6},{"seconds":6},{"seconds":6},{"seconds":6},{"seconds":6}],"seconds":30,"samples":138887,"lost":null,"lua":{"allocated":14646,"events":208,"unassigned":5224,"hook_ns":200482,"gc_ns":39211064,"elapsed_ns":30000000000,"clipped":0,"bin_ms":250,"peak":15398959,"hook_changed":false,"series":[[15390317,32,0,18724,4429,5,0],[15390317,0,0,22034,6779,5,0],[15398959,8882,240,20690,5295,5,0],[15398959,0,0,54052,35786,5,0],[15398959,0,0,20987,5211,5,0],[15398959,0,0,22314,6571,5,0],[15398959,0,0,21426,4629,5,0],[15398959,0,0,34006,15285,5,0],[15398959,0,0,23342,5867,5,0],[15398959,0,0,40900,21432,5,0],[15398959,0,0,31040,9872,5,0],[15398959,0,0,27702,9028,5,0],[15398959,0,0,35884,17232,5,0],[15398959,0,0,30268,10762,5,0],[15398959,0,0,20548,4617,5,0],[15398959,0,0,19958,5352,5,0],[15398959,0,0,24403,6248,5,0],[15398959,0,0,16278,6868,5,0],[15398959,0,0,14943,4318,5,0],[15398959,0,0,11458,2480,5,0],[15308158,0,90801,8666749,8625681,4,1],[15308158,0,0,31036,10764,5,0],[15308158,0,0,25677,5796,5,0],[15308158,0,0,19433,6414,5,0],[15315452,32,0,24446,5082,6,0],[15315452,0,0,16212,4958,4,0],[15315452,0,0,23313,5805,5,0],[15315452,0,0,21100,4902,5,0],[15315452,0,0,24628,5743,5,0],[15315452,0,0,21129,4750,5,0],[15315452,0,0,28515,11703,5,0],[15315452,0,0,24748,6177,5,0],[15315452,0,0,23605,5437,5,0],[15315452,0,0,23888,5714,5,0],[15315452,0,0,23993,6104,5,0],[15315452,0,0,31097,15634,5,0],[15315452,0,0,32496,12749,5,0],[15315452,0,0,35118,10650,5,0],[15315452,0,0,18235,4675,5,0],[15315452,0,0,35936,14151,5,0],[15315452,0,0,22711,6256,5,0],[15315452,0,0,32872,22355,5,0],[15315452,0,0,13247,3196,5,0],[15308286,0,7166,9206686,9198220,4,1],[15308286,0,0,57672,33321,5,0],[15308286,0,0,26249,5834,5,0],[15308286,0,0,23405,7874,5,0],[15308286,0,0,17697,4508,5,0],[15313987,32,0,24837,6033,6,0],[15313987,0,0,19388,5373,4,0],[15313987,0,0,28319,6809,5,0],[15313987,0,0,20421,8853,5,0],[15313987,0,0,12200,3202,5,0],[15313987,0,0,13631,3131,5,0],[15308342,0,5645,10100529,10053836,4,1],[15308342,0,0,32209,10960,5,0],[15308342,0,0,28844,6922,5,0],[15308342,0,0,13960,3214,5,0],[15308342,0,0,26189,9242,5,0],[15308342,0,0,24027,10671,5,0],[15308342,0,0,23139,6172,5,0],[15308342,0,0,26474,8370,5,0],[15308342,0,0,19641,5813,5,0],[15308342,0,0,28333,12239,5,0],[15308342,0,0,37332,13670,5,0],[15308342,0,0,25870,7839,5,0],[15308342,0,0,30619,8928,5,0],[15308342,0,0,21844,5854,5,0],[15308342,0,0,22768,6354,5,0],[15308342,0,0,27081,9170,5,0],[15308342,0,0,37296,11931,5,0],[15308342,0,0,21453,4726,5,0],[15309887,32,0,30433,8570,5,0],[15309887,0,0,16994,4484,5,0],[15309887,0,0,23058,5787,5,0],[15309887,0,0,29873,9380,5,0],[15309887,0,0,22164,5469,5,0],[15309887,0,0,30776,14821,5,0],[15309887,0,0,30370,10687,5,0],[15309887,0,0,22440,6164,5,0],[15309887,0,0,20838,5299,5,0],[15309887,0,0,71862,51324,5,0],[15309887,0,0,22344,5551,5,0],[15309887,0,0,19336,4708,5,0],[15309887,0,0,18534,3992,5,0],[15309887,0,0,31368,13853,5,0],[15309887,0,0,21115,4848,5,0],[15309887,0,0,25422,8488,5,0],[15309887,0,0,22838,5226,5,0],[15309887,0,0,49069,31611,5,0],[15309887,0,0,24950,8228,5,0],[15309887,0,0,22051,6598,5,0],[15309887,0,0,24246,5842,5,0],[15309887,0,0,25066,5784,5,0],[15309887,0,0,22342,6157,5,0],[15309887,0,0,35843,17465,5,0],[15313463,32,0,18792,4225,5,0],[15318947,5604,120,19235,5228,5,0],[15318947,0,0,21582,6637,5,0],[15318947,0,0,30298,7565,5,0],[15318947,0,0,31378,13311,5,0],[15318947,0,0,25673,6942,5,0],[15318947,0,0,21739,4756,5,0],[15318947,0,0,33619,13417,5,0],[15318947,0,0,24654,6256,5,0],[15318947,0,0,20850,5298,5,0],[15318947,0,0,23468,6452,5,0],[15318947,0,0,23768,6098,5,0],[15318947,0,0,33606,16505,5,0],[15318947,0,0,25923,5471,5,0],[15318947,0,0,33222,12136,5,0],[15318947,0,0,21230,5079,5,0],[15318947,0,0,25529,6347,5,0],[15318947,0,0,26820,13440,5,0],[15318947,0,0,13792,3537,5,0],[15318947,0,0,13107,3931,5,0],[15308342,0,10605,8220551,8208187,4,1],[15308342,0,0,61397,36347,5,0],[15308342,0,0,26740,8582,5,0],[15308342,0,0,21505,5828,5,0]],"frames":[[[0],2,5015,0,109],[[0,1],2,11854,768,513],[[0,1,2],2,21485,1168,500],[[0,1,2,3],2,2305,0,21],[[0,1,3],0,36850,2304,27],[[0,1,3,4],1,983,0,17],[[0,1,3,4,5],1,709,0,25],[[0,1,3,5],0,0,0,0],[[0,1,3,5,6],1,981,0,39],[[0,1,3,6],0,40988,4598,71],[[0,1,3,7],8,17717,584,43]]},"stacks":[[0,5015,[0]],[0,11854,[0,1]],[0,21485,[0,1,2]],[0,2305,[0,1,2,3]],[0,36850,[0,1,3]],[0,983,[0,1,3,4]],[0,709,[0,1,3,4,5]],[0,981,[0,1,3,5,6]],[0,40988,[0,1,3,6]],[0,17717,[0,1,3,7]]],"symbols":["其他函数 · 008","其他函数 · 010","其他函数 · 002","其他函数 · 007","Register timer.lua:16","\u003canonymous\u003e timer.lua:24","\u003canonymous\u003e timer.lua:38","其他函数 · 022"]}}</script>
+  <script>"use strict";
+// Both the local console and offline report use only the embedded capture.
+const ProfileMetrics = (() => {
+  const $ = id => document.getElementById(id);
+  const fmt = n => n.toLocaleString("zh-CN");
+  const ms = n => (n / 1e6).toFixed(n && n < 1e6 ? 4 : 2) + " ms";
+  const bytes = n => n >= 1048576 ? (n/1048576).toFixed(2)+" MiB" :
+    n >= 1024 ? (n/1024).toFixed(1)+" KiB" : fmt(n)+" B";
+  function stacks(data, mode) {
+    if (!data.lua || mode==="time") return data.stacks;
+    const index = mode==="bytes" ? 3 : 1;
+    return data.lua.frames.filter(f => f[index]).map(f => [0,f[index],f[0]]);
+  }
+  function tile(parent, title, value, sub) {
+    const box=document.createElement("div");
+    for (const [tag,text] of [["small",title],["strong",value],["small",sub]]) {
+      if (!text) continue;
+      const item=document.createElement(tag);
+      item.textContent=text;
+      box.append(item);
+    }
+    parent.append(box);
+  }
+  function cell(row,value,cls="") {
+    const td=row.insertCell(); td.textContent=value; td.className=cls;
+    return td;
+  }
+  function timeline(data) {
+    const {series,allocated,unassigned,peak,gc_ns,bin_ms}=data.lua;
+    const totals=i=>series.reduce((sum,b)=>sum+b[i],0);
+    const max=i=>Math.max(...series.map(b=>b[i]));
+    const total=$("lua-stats");
+    tile(total,"累计申请",bytes(allocated),"可归因 "+bytes(allocated-unassigned));
+    tile(total,"累计释放",bytes(totals(2)),"含缩容");
+    tile(total,"堆峰值",bytes(peak),"结束 "+bytes(series.at(-1)[0]));
+    tile(total,"显式 GC",ms(gc_ns),"单次最长 "+ms(max(4)));
+    tile(total,"增量 / 全量",fmt(totals(5))+" / "+fmt(totals(6)),"次");
+    if (data.lua.hook_ns!=null) tile(total,"钩子 CPU 耗时",ms(data.lua.hook_ns),"不含分配器开销");
+    const elapsed=data.lua.elapsed_ns/1e9;
+    const label=i=>Math.min((i+1)*bin_ms/1000,elapsed).toFixed(2)+"s";
+    const describe=i=>{
+      const b=series[i];
+      $("gc-readout").textContent=label(i)+"  ·  堆 "+bytes(b[0])+"  ·  申请 "+bytes(b[1])+
+        "  ·  释放 "+bytes(b[2])+"  ·  GC "+ms(b[3])+"  ·  最长 "+ms(b[4])+
+        "  ·  增量 "+fmt(b[5])+" 次 / 全量 "+fmt(b[6])+" 次";
+    };
+    function draw(id,column,format,color,bars) {
+      const parent=$(id);
+      const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+      const W=520,H=185,left=83,top=18,w=419,h=133;
+      const peak=Math.max(1,max(column));
+      const low=bars ? 0 : Math.max(0,Math.min(...series.map(b=>b[column]))*.997);
+      const high=Math.max(low+1,peak*1.002);
+      const x=i=>left+(i+.5)*w/series.length, y=n=>top+h-(n-low)/(high-low)*h;
+      svg.setAttribute("viewBox","0 0 "+W+" "+H);
+      svg.setAttribute("role","img");
+      svg.setAttribute("aria-label",bars?"各时间段显式 GC 耗时":"各时间段 Lua 堆大小");
+      function add(tag,attrs,text) {
+        const element=document.createElementNS(svg.namespaceURI,tag);
+        for (const [k,v] of Object.entries(attrs)) element.setAttribute(k,v);
+        if (text!=null) element.textContent=text;
+        svg.append(element);
+        return element;
+      }
+      for(let j=0;j<4;j++) {
+        const v=low+(high-low)*j/3;
+        add("line",{x1:left,y1:y(v),x2:left+w,y2:y(v),stroke:"#e4eaf3"});
+        add("text",{x:left-7,y:y(v)+4,"text-anchor":"end"},format(v));
+      }
+      add("text",{x:left,y:H-8},"0s");
+      add("text",{x:left+w,y:H-8,"text-anchor":"end"},elapsed.toFixed(2)+"s");
+      if (!bars) {
+        add("polyline",{points:series.map((b,i)=>x(i)+","+y(b[column])).join(" "),fill:"none",stroke:color,"stroke-width":2.3});
+      }
+      const marker=add("line",{x1:0,y1:top,x2:0,y2:top+h,stroke:"#718096","stroke-dasharray":"3 3",opacity:0});
+      series.forEach((b,i)=>{
+        if (bars) {
+          const width=w/series.length*.8;
+          add("rect",{x:x(i)-width/2,y:y(b[column]),width,height:Math.max(0,top+h-y(b[column])),fill:color,rx:1.5});
+        } else if (series.length<=50) add("circle",{cx:x(i),cy:y(b[column]),r:2.8,fill:color});
+        const hit=add("rect",{x:left+i*w/series.length,y:top,width:w/series.length,height:h,fill:"transparent"});
+        hit.onpointerenter=()=>{
+          marker.setAttribute("opacity",1);
+          marker.setAttribute("x1",x(i));marker.setAttribute("x2",x(i));describe(i);
+        };
+      });
+      svg.onpointerleave=()=>marker.setAttribute("opacity",0);
+      if (bars && !max(3)) add("text",{x:left+w/2,y:top+h/2,"text-anchor":"middle"},"本次没有显式 GC");
+      parent.append(svg);
+    }
+    draw("heap-chart",0,n=>bytes(Math.round(n)),"#2864d7",false);
+    draw("gc-chart",3,n=>(n/1e6).toFixed(2)+" ms","#d57235",true);
+    describe(series.length-1);
+    $("gc-note").textContent="分配按新申请和扩容字节统计，释放单列。未归因 "+bytes(unassigned)+
+      "（包括没有活跃脚本的分配）。GC 计时只覆盖服务端显式调用的增量和全量回收，未单独计量虚拟机内部自动回收。";
+  }
+  function compare(data) {
+    const base=data.baseline;
+    const control=$("compare-mode");
+    const stamp=d=>new Date(d.created).toLocaleString("sv-SE",{hour12:false})+" · "+d.mode+" · "+d.seconds+"s";
+    const note="基准 "+stamp(base)+"　→　当前 "+stamp(data);
+    $("compare-note").textContent=note+(data.lua ?
+        "。按同一服务对比，累计指标受采样时长和业务量影响。" :
+        "。样本占比反映各自窗口内的 CPU 分布，负载或回溯方式不同会影响结论。");
+    const add=(label,old,now,format)=>tile($("compare-metrics"),label,format(now),"基准 "+format(old));
+    if(data.lua) {
+      add("Lua CPU / 秒",base.samples/base.seconds,data.samples/data.seconds,ms);
+      add("申请 / 秒",base.lua.allocated/base.seconds,data.lua.allocated/data.seconds,n=>bytes(Math.round(n)));
+      add("显式 GC / 秒",base.lua.gc_ns/base.seconds,data.lua.gc_ns/data.seconds,ms);
+      add("堆峰值",base.lua.peak,data.lua.peak,bytes);
+    } else {
+      add("有效样本",base.samples,data.samples,fmt);
+      add("样本 / 秒",base.samples/base.seconds,data.samples/data.seconds,n=>n.toFixed(1));
+      add("丢失样本",base.lost,data.lost,n=>n==null?"—":fmt(n));
+    }
+    const options=data.lua ? [["time","CPU 耗时占比"],["bytes","可归因分配占比"],["calls","调用次数占比"]] : [["time","CPU 自身样本占比"]];
+    for(const [key,label] of options) control.add(new Option(label,key));
+    let limit=12;
+    function render() {
+      function shares(d) {
+        const sums=new Map(); let total=0;
+        for (const [,n,path] of stacks(d,control.value)){
+          const name=d.symbols[path.at(-1)];
+          sums.set(name,(sums.get(name)||0)+n); total+=n;
+        }
+        return {sums,total};
+      }
+      const a=shares(base),b=shares(data),body=$("compare-rows");
+      body.replaceChildren();
+      if(!a.total || !b.total) {
+        cell(body.insertRow(),"至少一份记录缺少该指标，无法计算占比。").colSpan=4;
+        $("compare-more").hidden=true;return;
+      }
+      const names=new Set([...a.sums.keys(),...b.sums.keys()]);
+      const rows=[...names].map(name=>{
+        const before=(a.sums.get(name)||0)*100/a.total,after=(b.sums.get(name)||0)*100/b.total;
+        return {name,before,after,change:after-before};
+      }).sort((x,y)=>Math.abs(y.change)-Math.abs(x.change));
+      for(const r of rows.slice(0,limit)){
+        const row=body.insertRow();
+        cell(row,r.name,"symbol").title=r.name;
+        cell(row,r.before.toFixed(2)+"%");cell(row,r.after.toFixed(2)+"%");
+        cell(row,(r.change>0?"+":"")+r.change.toFixed(2),r.change>.005?"rise":r.change<-.005?"fall":"");
+      }
+      $("compare-more").hidden=rows.length<=limit;
+    }
+    control.onchange=()=>{limit=12;render();};
+    $("compare-more").onclick=()=>{limit+=50;render();};
+    render();
+  }
+  function init(data) {
+    $("report-nav").hidden=!(data.lua || data.baseline);
+    $("compare-section").hidden=$("jump-compare").hidden=!data.baseline;
+    $("gc-section").hidden=$("jump-gc").hidden=!data.lua;
+    if(data.lua) timeline(data);
+    if(data.baseline) compare(data);
+  }
+  return {init,stacks,ms,bytes};
+})();
+</script>
+  <script>"use strict";
+(() => {
+  const $ = id => document.getElementById(id);
+  const data = JSON.parse($("profile").textContent);
+  const {symbols, samples, instance, stamp, lua} = data;
+  let stacks = data.stacks;
+  const metric = ()=>$("weight").value;
+  const value = n=>!lua ? number(n)+" 个样本" : metric()==="time" ? ProfileMetrics.ms(n) :
+    metric()==="bytes" ? ProfileMetrics.bytes(n) : number(n)+" 次";
+  ProfileMetrics.init(data);
+  const svg = $("graph");
+  const number = n => n.toLocaleString("zh-CN");
+  const pct = (n, base) => (base ? n * 100 / base : 0).toFixed(2) + "%";
+  const sum = list => list.reduce((n, row) => n + row[1], 0);
+  const name = id => id === -1 ? (lua ? "Lua · "+data.target : "serverd") : symbols[id];
+  const date = new Date(data.created).toLocaleString("sv-SE", {hour12:false});
+  const counts = new Map();
+  for (const [tid,n] of stacks) counts.set(tid, (counts.get(tid) || 0) + n);
+  document.title = instance + " · " + date + " · CPU 火焰图";
+  $("instance").textContent = instance;
+  $("samples").textContent = number(samples);
+  const windows = Array.isArray(data.windows) ? data.windows.length : 0;
+  $("duration").textContent = data.seconds + " 秒" + (windows > 1 ? "（分 " + windows + " 段）" : "");
+  $("lost").textContent = data.lost == null ? "—" : number(data.lost);
+  const interval = data.period_ns ? "周期 " + number(data.period_ns / 1000) + " µs" : "99 Hz";
+  $("meta").textContent = date + " 完成  ·  serverd  ·  cpu-clock:u  ·  " + interval + "  ·  " + data.mode;
+  $("thread").add(new Option("全部线程 (" + counts.size + ")", ""));
+  for (const [tid,n] of [...counts].sort((a,b) => b[1]-a[1])) {
+    $("thread").add(new Option("TID " + tid + " · " + number(n) + " 样本", tid));
+  }
+  const known = sum(stacks.filter(row => row[2].length > 1));
+  if (lua) {
+    document.title=instance+" · "+date+" · Lua 性能分析";
+    $("report-title").textContent="Lua 性能分析";
+    $("metric-label").textContent="函数 CPU 耗时";
+    $("samples").textContent=ProfileMetrics.ms(samples);
+    $("third-label").textContent="累计申请";
+    $("lost").textContent=ProfileMetrics.bytes(lua.allocated);
+    $("thread").hidden=true;
+    $("weight").hidden=false;
+    $("meta").textContent=date+" 完成 · "+data.target+" · "+number(lua.events)+" 次钩子事件 · 主 Lua 线程";
+    $("report-footer").textContent="Lua 5.2 调用与返回追踪 · 时间按线程 CPU 时钟计量，包含脚本调用的 C 函数。协程内部未展开。追踪本身有开销。";
+    $("rank-help").textContent="点击函数名定位。函数名后为定义位置，末列为采集时观察到的执行行。";
+    $("rank-table").classList.add("lua-rank");
+    $("rank-header").replaceChildren();
+    for (const label of ["函数与定义位置","自身耗时","含子调用","调用次数","申请字节","观察行"]) {
+      const th=document.createElement("th");th.textContent=label;$("rank-header").append(th);
+    }
+    const warn=[];
+    if(lua.clipped) warn.push("深度或路径数达到上限，部分调用未展开（"+number(lua.clipped)+" 次）");
+    if(lua.hook_changed) warn.push("采样期间调试钩子发生变化，报告可能不完整");
+    if(!samples) warn.push("采样期间没有捕获到 Lua 函数执行，可查看内存与 GC 曲线，或在业务活跃时重采");
+    if(warn.length){$("warning").hidden=false;$("warning").textContent=warn.join("。");}
+  } else if (known < samples * 0.8) {
+    $("warning").hidden = false;
+    $("warning").textContent = "调用栈不完整　" + number(samples) + " 个样本中有 " + number(known) +
+      " 个解析出直接调用者。遇到未知栈帧时停止向上追溯，仍保留采到的当前函数。" +
+      (data.mode === "FP" ? " 建议使用 DWARF 重新采样以查看调用路径。" : "");
+  }
+
+  if (windows > 1) {
+    $("meta").textContent += " · " + (data.experiment || "分段采集");
+    $("report-footer").textContent += " 合并了 " + windows + " 个独立窗口，时间轴已去掉窗口之间的间隔。";
+  }
+  const colors = ["#ff9964","#ffbd55","#f98761","#ffb07e","#f6cc72","#ffa44a","#f6ae5f","#ffcf86","#f79773","#ffc270"];
+  function color(id) {
+    if (id === -1) return "#c9ddf9";
+    if (name(id) === "[unknown]") return "#dce3ed";
+    let h = 0;
+    for (const c of name(id)) h = (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0;
+    return colors[h % colors.length];
+  }
+  function el(tag, attrs, parent, text) {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [key,value] of Object.entries(attrs)) node.setAttribute(key, value);
+    if (text != null) node.textContent = text;
+    parent.append(node);
+    return node;
+  }
+  function treeNode(id, parent) {
+    return {id, parent, children:new Map(), total:0, self:0, depth:parent ? parent.depth+1 : 0};
+  }
+  let root, focus, selected, limit=12;
+  function rebuild() {
+    const tid = $("thread").value;
+    selected = stacks.filter(r => !tid || String(r[0]) === tid);
+    root = treeNode(-1, null);
+    for (const [,n,ids] of selected) {
+      let p = root;
+      p.total += n;
+      for (const id of ids) {
+        if (!p.children.has(id)) p.children.set(id, treeNode(id,p));
+        p = p.children.get(id);
+        p.total += n;
+      }
+      p.self += n;
+    }
+    zoom(root);
+  }
+  function zoom(target) {
+    focus = target;
+    limit = 12;
+    draw(true);
+  }
+  function describe(node) {
+    $("frame").textContent = name(node.id);
+    $("details").textContent = value(node.total) + " · 占当前范围 " + pct(node.total,focus.total) +
+      (node.id === -1 ? "" : " · 自身 " + value(node.self));
+  }
+  function draw(scroll = false) {
+    const query = $("search").value.trim().toLowerCase();
+    const matches = id => name(id).toLowerCase().includes(query);
+    const path = [];
+    for (let f=focus; f.parent; f=f.parent) path.unshift(f.id);
+    const subset = path.length ? selected.filter(r => path.every((id,i) => r[2][i] === id)) : selected;
+    const matched = sum(subset.filter(r => r[2].some(matches)));
+    const depth = subset.reduce((d,r) => Math.max(d,r[2].length-path.length),0);
+    const rowH = depth < 4 ? 42 : depth < 12 ? 26 : 21;
+    const width = Math.max(240,$("chart").clientWidth);
+    const height = (depth+1)*rowH;
+    $("back").disabled = !focus.parent;
+    $("match").textContent = query ? "匹配 " + value(matched) + " · " + pct(matched,focus.total) :
+      "当前范围 " + value(focus.total) + " / " + value(root.total);
+    $("no-stacks").hidden=!!root.total;
+    $("chart").hidden=!root.total;
+    $("no-stacks").textContent="当前指标没有可归因的记录。可切换宽度指标或在负载期间重新采样。";
+    $("export").disabled=$("folded").disabled=!root.total;
+    svg.replaceChildren();
+    svg.setAttribute("width",width);
+    svg.setAttribute("height",height);
+    svg.setAttribute("viewBox","0 0 " + width + " " + height);
+    const unit = focus.total ? width / focus.total : 0;
+    function frame(f,x) {
+      const w = f.total * unit, y = height - (f.depth-focus.depth+1) * rowH;
+      if (w < 0.48) return;
+      const label = name(f.id) + " · " + value(f.total) + " · " + pct(f.total,focus.total);
+      const g = el("g", {role:"button","aria-label":label,tabindex:w>42 ? 0 : -1},svg);
+      el("title",{},g,label);
+      el("rect",{x:x+0.4,y:y+0.5,width:Math.max(0.48,w-0.8),height:rowH-1.2,rx:Math.min(3,w/5),
+        fill:query && matches(f.id) ? "#a6e8cb" : color(f.id),
+        opacity:query && !matches(f.id) ? 0.4 : 1},g);
+      if (w > 23) {
+        const size = rowH > 32 ? 14 : 12;
+        const chars = Math.floor((w-12)/(size*0.62));
+        let text = name(f.id);
+        const withPercent = text + "  " + pct(f.total,focus.total);
+        if (withPercent.length <= chars) text = withPercent;
+        else if (text.length > chars) text = text.slice(0,Math.max(0,chars-1)) + "…";
+        el("text",{x:x+6,y:y+rowH/2+size*0.33,fill:"#202938","font-size":size,
+          "font-family":"Consolas, monospace"},g,text);
+      }
+      g.addEventListener("mouseenter",() => describe(f));
+      g.addEventListener("focus",() => describe(f));
+      const activate = () => zoom(f===focus ? f.parent || root : f);
+      g.addEventListener("click",activate);
+      g.addEventListener("keydown",e => {
+        if (e.key==="Enter" || e.key===" ") {e.preventDefault();activate();}
+      });
+      let left = x;
+      for (const child of [...f.children.values()].sort((a,b) => b.total-a.total || a.id-b.id)) {
+        frame(child,left);
+        left += child.total * unit;
+      }
+    }
+    frame(focus,0);
+    if (scroll) $("chart").scrollTop = $("chart").scrollHeight;
+    describe(focus);
+    const ranking = new Map();
+    for (const [,n,ids] of subset) {
+      for (const id of new Set(ids.slice(Math.max(0,path.length-1)))) {
+        if (query && !matches(id)) continue;
+        if (!ranking.has(id)) ranking.set(id,{id,self:0,total:0});
+        const row = ranking.get(id);
+        row.total += n;
+        if (id===ids[ids.length-1]) row.self+=n;
+      }
+    }
+    if (lua) {
+      // Aggregate the raw per-path counters, including zero-self-time parents.
+      ranking.clear();
+      for (const [ids,calls,ns,bytes,line] of lua.frames) {
+        if (!path.every((key,i)=>ids[i]===key)) continue;
+        for(const id of new Set(ids.slice(Math.max(0,path.length-1)))) {
+          if (query && !matches(id)) continue;
+          if(!ranking.has(id)) ranking.set(id,{id,time:0,inclusive:0,calls:0,bytes:0,line:0});
+          const item=ranking.get(id);
+          item.inclusive+=ns;
+          if(id===ids.at(-1)) {
+            item.time+=ns;item.calls+=calls;item.bytes+=bytes;
+            if(line) item.line=line;
+          }
+        }
+      }
+    }
+    const rows = [...ranking.values()].sort((a,b) => lua ?
+      b[metric()]-a[metric()] || b.inclusive-a.inclusive : b.self-a.self || b.total-a.total);
+    $("rows").replaceChildren();
+    for (const row of rows.slice(0,limit)) {
+      const tr = $("rows").insertRow();
+      const button = document.createElement("button");
+      button.textContent = button.title = name(row.id);
+      button.onclick = () => {
+        $("search").value = name(row.id);
+        draw();
+        $("search").focus();
+        $("search").scrollIntoView({block:"nearest"});
+      };
+      tr.insertCell().append(button);
+      if (lua) {
+        for (const field of [ProfileMetrics.ms(row.time),ProfileMetrics.ms(row.inclusive),number(row.calls),
+          ProfileMetrics.bytes(row.bytes),row.line||"—"]) tr.insertCell().textContent=field;
+        continue;
+      }
+      tr.insertCell().textContent = number(row.self);
+      const cell = tr.insertCell();
+      const bar = el("svg",{viewBox:"0 0 100 7","aria-hidden":true},cell);
+      el("rect",{width:100,height:7,rx:3,fill:"#edf1f7"},bar);
+      el("rect",{width:100*row.self/focus.total,height:7,rx:3,fill:color(row.id)},bar);
+      cell.append(pct(row.self,focus.total));
+      tr.insertCell().textContent = pct(row.total,focus.total);
+    }
+    if (!rows.length) {
+      const cell=$("rows").insertRow().insertCell();
+      cell.colSpan=lua?6:4; cell.textContent="没有匹配的函数";
+    }
+    $("more").hidden = rows.length<=limit;
+  }
+  function reset() { $("search").value=""; $("thread").value=""; rebuild(); }
+  $("search").oninput=() => {limit=12;draw();};
+  $("thread").onchange=rebuild;
+  function changeMetric() {
+    stacks=ProfileMetrics.stacks(data,metric());
+    const title={time:"函数 CPU 耗时",bytes:"可归因的分配字节",calls:"函数调用次数"}[metric()];
+    $("width-hint").textContent="宽度表示"+title+"占比 · 点击色块放大";
+    $("rank-title").textContent={time:"函数耗时排行",bytes:"内存分配热点",calls:"函数调用排行"}[metric()];
+    rebuild();
+  }
+  $("weight").onchange=changeMetric;
+  $("back").onclick=() => zoom(focus.parent || root);
+  $("reset").onclick=reset;
+  $("more").onclick=() => {limit+=50;draw();};
+  svg.onmouseleave=() => describe(focus);
+  document.addEventListener("keydown",e => {
+    if (e.key==="Escape") reset();
+    if (e.key==="/" && document.activeElement!==$("search")) {
+      e.preventDefault();$("search").focus();
+    }
+  });
+  function download(suffix,body,type) {
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([body],{type}));
+    a.download=instance+"-"+stamp+(lua?"-"+metric():"")+suffix;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href),3000);
+  }
+  if (location.protocol==="http:" || location.protocol==="https:") {
+    $("offline").hidden=false;
+    $("offline").onclick=()=>{
+      const url=new URL(location.href);
+      url.searchParams.set("download","1");
+      url.hash="";
+      const anchor=document.createElement("a");
+      anchor.href=url.href;anchor.download=instance+"-"+stamp+".html";anchor.click();
+    };
+  }
+  $("export").onclick=() => download(".svg",new XMLSerializer().serializeToString(svg),"image/svg+xml");
+  $("folded").onclick=() => download(".folded",stacks.map(([tid,n,ids]) =>
+    (lua?data.target:"serverd-"+tid)+";"+ids.map(id => name(id).replaceAll(";","；")).join(";")+" "+n+"\n").join(""),"text/plain");
+  if (lua) changeMetric(); else rebuild();
+  let oldWidth=$("chart").clientWidth;
+  new ResizeObserver(() => {
+    if (oldWidth!==$("chart").clientWidth) {oldWidth=$("chart").clientWidth;draw();}
+  }).observe($("chart"));
+})();
+</script>
+<script>
+window.addEventListener('load',()=>requestAnimationFrame(()=>{
+  if(location.hash==='#chat'){
+    const node=[...document.querySelectorAll('#graph g')].find(n=>(n.getAttribute('aria-label')||'').startsWith('ChatOnlineFilter::FilterChatRequest · 21 '));
+    if(node) node.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+    document.getElementById('stack-section').scrollIntoView();
+  }
+  if(location.hash==='#gc-section'||location.hash==='#stack-section')
+    document.querySelector(location.hash).scrollIntoView();
+}));
+</script>
+</body>
+</html>
