@@ -1,0 +1,66 @@
+[
+  {
+    "now": 99,
+    "start": 100,
+    "end": 200,
+    "expected": false,
+    "actual": "False",
+    "passed": true
+  },
+  {
+    "now": 100,
+    "start": 100,
+    "end": 200,
+    "expected": true,
+    "actual": "True",
+    "passed": true
+  },
+  {
+    "now": 150,
+    "start": 100,
+    "end": 200,
+    "expected": true,
+    "actual": "True",
+    "passed": true
+  },
+  {
+    "now": 199,
+    "start": 100,
+    "end": 200,
+    "expected": true,
+    "actual": "True",
+    "passed": true
+  },
+  {
+    "now": 200,
+    "start": 100,
+    "end": 200,
+    "expected": false,
+    "actual": "False",
+    "passed": true
+  },
+  {
+    "now": 201,
+    "start": 100,
+    "end": 200,
+    "expected": false,
+    "actual": "False",
+    "passed": true
+  },
+  {
+    "now": 7200,
+    "start": 7200,
+    "end": 7201,
+    "expected": true,
+    "actual": "True",
+    "passed": true
+  },
+  {
+    "now": 7201,
+    "start": 7200,
+    "end": 7201,
+    "expected": false,
+    "actual": "False",
+    "passed": true
+  }
+]
