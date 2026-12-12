@@ -1,0 +1,8 @@
+{% comment %}相同发布时间沿用原有顺序，避免把同批发布的系列文章倒过来。{% endcomment %}
+{% assign regular_articles = site.pages | where: 'layout', 'article' | sort: 'weight' %}
+{% assign aoi_articles = site.pages | where: 'topic', 'aoi-series' | sort: 'topic_order' %}
+{% assign by_publication = regular_articles | concat: aoi_articles | uniq | group_by: 'published_at' | sort: 'name' | reverse %}
+{% assign articles = '' | split: ',' %}
+{% for batch in by_publication %}
+  {% assign articles = articles | concat: batch.items %}
+{% endfor %}
